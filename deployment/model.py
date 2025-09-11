@@ -14,7 +14,7 @@ logger=logging.getLogger()
 logger.setLevel(logging.INFO)
 
 #boto3 clients
-kinesis_client=boto3.client('kinesis')
+kinesis_client=boto3.client('kinesis',region ='us-east-1')
 s3 = boto3.client('s3')
 
 
@@ -70,6 +70,16 @@ class ModelService:
 
         if missing_cols:
             logger.warning(f"No label encoder found for columns: {missing_cols}. Filling with -1")
+        for col in df.columns:
+            if df[col].dtype == 'object' and col not in cat_cols:
+                try:
+                    df[col] = pd.to_numeric(df[col], errors='coerce')
+                except Exception as e:
+                    logger.warning(f"Could not convert column {col} to numeric: {e}")
+                    df[col] = np.nan
+
+        # Replace any leftover None with np.nan
+        df = df.where(pd.notnull(df), np.nan)
 
         return df
 
@@ -128,9 +138,8 @@ class KinesisCallback:
         self.kinesis_client.put_record(
             Stream_name=self.prediction_stream_name,
             data = json.dumps(prediction_event),
-            partition_key = TransactionID
+            partition_key = str(TransactionID)
         )
-
 
 def create_kinesis_client():
     endpoint_url = os.getenv("KINESIS_ENDPOINT_URL")
@@ -140,12 +149,13 @@ def create_kinesis_client():
 
 def init(prediction_stream_name:str,run_id=str,test_run=bool):
     model=load_model(run_id)
+    encoders = load_label_encoders() 
     callbacks=[]
     if not test_run:
         kinesis_client=create_kinesis_client()
         kinesis_callback=KinesisCallback(kinesis_client,prediction_stream_name)
         callbacks.append(kinesis_callback.put_record)
-    model_service=ModelService(model=model,model_version=run_id,callbacks=callbacks)
+    model_service=ModelService(model=model,encoders=encoders,model_version=run_id,callbacks=callbacks)
 
     return model_service
 
