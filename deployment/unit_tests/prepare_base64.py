@@ -1,6 +1,6 @@
 import base64
 import json
-with open('test_data.json','r') as f:
+with open('data.json','r') as f:
   data = json.load(f)
 data_json = json.dumps(data)
 data_b64 = base64.b64encode(data_json.encode('utf-8')).decode('utf-8')

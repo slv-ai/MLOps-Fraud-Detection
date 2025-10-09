@@ -11,6 +11,7 @@ pydantic = "==1.10.8"
 xgboost = "*"
 
 [dev-packages]
+pytest = "*"
 
 [requires]
 python_version = "3.9"

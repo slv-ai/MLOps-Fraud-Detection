@@ -1,7 +1,8 @@
 from pathlib import Path
+import json
 import sys
-sys.path.append(str(Path(__file__).resolve().parents[2]))
-sys.path.append(str(Path(__file__).resolve().parents[2]) + '/deployment')
+# sys.path.append(str(Path(__file__).resolve().parents[2]))
+# sys.path.append(str(Path(__file__).resolve().parents[2]) + '/deployment')
 
 from deployment import model
 
@@ -19,13 +20,13 @@ def test_base64_decode():
     base64_input = read_text('data.b64')
 
     actual_result=model.base64_decode(base64_input)
-    expected_result = read_json('test_data.json')
+    expected_result = read_json('data.json')
     assert actual_result == expected_result
 
 class ModelMock:
     def __init__(self,value):
         self.value=value
-    def predict(Self,x):
+    def predict(self,x):
         n= len(x)
         return [self.value]* n
 
